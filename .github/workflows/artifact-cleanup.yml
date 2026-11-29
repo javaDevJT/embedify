@@ -6,6 +6,7 @@ on:
     # Never include "CI artifact janitor" in the list.
     workflows:
       - "CI and private image"
+      - "Renovate verification"
     types: [completed]
 
 permissions:
