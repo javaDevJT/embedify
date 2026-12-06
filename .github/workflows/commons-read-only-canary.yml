@@ -2,7 +2,7 @@ name: Read-only Embedify candidate canary
 
 on:
   push:
-    branches: [ci/actions-commons-build-scan]
+    branches: [ci/actions-commons-signed]
 
 permissions:
   contents: read
