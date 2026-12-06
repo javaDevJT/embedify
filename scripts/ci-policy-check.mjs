@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
-const securityAction = readFileSync(new URL('../.github/actions/container-security/action.yml', import.meta.url), 'utf8');
 const securityScript = readFileSync(new URL('../.github/actions/container-security/container-security.sh', import.meta.url), 'utf8');
 
 assert.match(workflow, /^  pull_request_target:\s*$/m);
@@ -116,16 +115,16 @@ assert.match(workflowUploads[0], /retention-days: 1/);
 assert.doesNotMatch(workflowUploads[0], /\.json|\.sarif|\*|\*\*/,
   'workflow diagnostics must not include scan reports, SARIF, or broad globs');
 
-const securityUploadAt = securityAction.indexOf('uses: actions/upload-artifact@');
-assert.ok(securityUploadAt > securityAction.indexOf('id: minimize'),
-  'only minimized scan results may be uploaded, after report reduction');
-const securityUpload = securityAction.slice(securityUploadAt);
-assert.match(securityUpload, /name: security-high-critical-/);
-assert.match(securityUpload, /path: \$\{\{ runner\.temp \}\}\/security-high-critical\.json/);
-assert.match(securityUpload, /retention-days: 1/);
-assert.doesNotMatch(securityUpload, /\.grype\.json|\.syft\.json|\.sarif|\*|\*\*/,
-  'complete raw scan reports must stay job-local');
-assert.match(securityAction, /minimize-security-reports\.py/);
+const commonScan = publishJob.match(
+  /uses: javaDevJT\/actions-commons\/actions\/container-security@[a-f0-9]{40}\n        with:\n([\s\S]*?)(?=^      - name:)/m,
+)?.[1];
+assert.ok(commonScan, 'the image scan must invoke the immutable Commons action');
+assert.match(commonScan, /phase: scan/);
+assert.match(commonScan, /profile: anchore-syft-0\.24\.3-grype-7\.4\.2-upload-7\.0\.1\n/,
+  'scan evidence must use the reviewed pinned High/Critical profile');
+assert.match(commonScan, /artifact-name: container-security-/);
+assert.doesNotMatch(commonScan, /continue-on-error|bypass/,
+  'the scan must fail before release tagging when the gate fails');
 
 // Preserve the full source -> immutable digest -> security gate -> tag flow.
 assert.match(publishJob, /SECURITY_PUBLISH: "true"/);
@@ -137,9 +136,6 @@ assert.match(publishJob,
 assert.ok(publishJob.indexOf('Build and publish image with provenance') < publishJob.indexOf('Generate SBOM and enforce High/Critical vulnerability gate'));
 assert.ok(publishJob.indexOf('Generate SBOM and enforce High/Critical vulnerability gate') < publishJob.indexOf('Publish release tags only after the vulnerability gate passes'));
 assert.match(securityScript, /push-by-digest=true,name-canonical=true,push=true/);
-assert.match(securityScript, /--fail-on high/);
-assert.match(securityScript, /for platform in "\$\{platforms\[@\]\}"/);
-assert.match(securityScript, /\[\[ "\$failed" == 0 \]\] \|\| exit 1/);
 assert.match(securityScript, /SECURITY_IMAGE" =~ \^ghcr/,
   'release tagging requires an immutable GHCR digest');
 assert.match(securityScript, /Missing successful security gate evidence/);
