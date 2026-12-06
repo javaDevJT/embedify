@@ -9,7 +9,7 @@
     <opentelemetry.version>1.66.0</opentelemetry.version>
     <!-- Remove these overrides when Spring Boot manages these security fixes. -->
     <jackson-bom.version>3.1.7</jackson-bom.version>
-    <tomcat.version>11.0.26</tomcat.version>
+    <tomcat.version>11.0.29</tomcat.version>
   </properties>
   <dependencies>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc</artifactId></dependency>
