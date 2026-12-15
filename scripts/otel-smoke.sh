@@ -155,22 +155,33 @@ wait_for_port() {
 }
 
 wait_for_app_health() {
-  local attempt
   local response
-  for attempt in {1..60}; do
+  local app_exit
+  local deadline=$((SECONDS + 120))
+  while (( SECONDS < deadline )); do
     if (
       if ! exec 3<>/dev/tcp/127.0.0.1/18080 2>/dev/null; then
         exit 1
       fi
       printf 'GET /healthz HTTP/1.0\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n' >&3
-      IFS= read -r response <&3
+      if ! IFS= read -r -t 1 response <&3; then
+        exit 1
+      fi
       exec 3>&-
       [[ "$response" == 'HTTP/1.1 200'* || "$response" == 'HTTP/1.0 200'* ]]
     ) 2>/dev/null; then
       return 0
     fi
+    if ! kill -0 "$app_pid" 2>/dev/null; then
+      app_exit=0
+      wait "$app_pid" || app_exit=$?
+      app_pid=
+      printf 'Instrumented Embedify exited before health check became ready (status %s).\n' "$app_exit" >&2
+      return 1
+    fi
     sleep 0.2
   done
+  printf '%s\n' 'Instrumented Embedify did not become healthy within 120 seconds.' >&2
   return 1
 }
 
