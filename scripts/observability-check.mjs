@@ -79,6 +79,16 @@ assert(dockerfile.indexOf('jlink \\') < dockerfile.indexOf('RUN EMBEDIFY_OTEL_SM
   'The app runtime must be generated before its telemetry regression runs.');
 assert(smoke.includes('"${EMBEDIFY_OTEL_SMOKE_APP_JAVA:-java}" -javaagent:'),
   'Fixture-only JDK modules must not be required by the shipped app runtime.');
+const appHealthWait = smoke.split('wait_for_app_health() {')[1]?.split('\n}\n')[0];
+assert(appHealthWait, 'The isolated smoke must retain its application health wait.');
+assert.match(appHealthWait, /local deadline=\$\(\(SECONDS \+ 120\)\)/,
+  'The application health wait must allow slower private runners up to 120 seconds.');
+assert.match(appHealthWait, /read -r -t 1 response/,
+  'A stalled local health response must not block the bounded readiness wait.');
+assert.match(appHealthWait, /kill -0 "\$app_pid"[\s\S]*?wait "\$app_pid"/,
+  'The health wait must fail promptly when the app process exits.');
+assert.match(appHealthWait, /"\$response" == 'HTTP\/1\.1 200'\* \|\| "\$response" == 'HTTP\/1\.0 200'\*/,
+  'The application health wait must continue to require HTTP 200.');
 for (const path of [
   '/opt/otelcol-contrib',
   '/etc/embedify-otel/collector.yaml',
