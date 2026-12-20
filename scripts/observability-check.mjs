@@ -24,7 +24,7 @@ assert.doesNotMatch(`${compose}\n${envExample}\n${truenas}\n${keyPrompt}`,
   /\b192\.168\.\d{1,3}\.\d{1,3}\b|\/mnt\//,
   'Public deployment sources must not expose machine-specific hosts or host mount paths.');
 
-assert.match(dockerfile, /^FROM otel\/opentelemetry-collector-contrib:0\.165\.0@sha256:e40d61f10c9a617cca1ffd1be4d7e2b3a4b0f0001798ff07e58cabe82e618cea AS collector$/m,
+assert.match(dockerfile, /^FROM otel\/opentelemetry-collector-contrib:0\.167\.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0 AS collector$/m,
   'Collector build input must be version and digest pinned.');
 assert.match(dockerfile, /^FROM eclipse-temurin:25-jdk-alpine-3\.24@sha256:c7c3d0bdf7f2bbc5a05a6712ed334d198360105634ea9adf76fca94f381b1e3f AS jdk$/m,
   'The linked JRE must be built with a digest-pinned musl JDK.');
